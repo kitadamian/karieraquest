@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kariera Quest — Symulator Polskiego Rynku Pracy</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#111a2e; --card:#17233d; --card2:#1d2c4b;
+  --text:#e8eefc; --muted:#9db0d4; --line:#2a3b60;
+  --acc:#4f8cff; --acc2:#7aa8ff; --ok:#3ecf8e; --warn:#ffb454; --bad:#ff6b6b; --gold:#ffd166;
+}
+body.light{
+  --bg:#f4f7fc; --bg2:#e9eef7; --card:#ffffff; --card2:#eef3fb;
+  --text:#16233c; --muted:#5a6b8c; --line:#d4deee;
+  --acc:#2f6fe0; --acc2:#1e56b8; --ok:#1d9e6b; --warn:#c07b1c; --bad:#d64545; --gold:#b8860b;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.5;
+  font-size:15px;
+}
+header{
+  position:sticky; top:0; z-index:50; background:var(--bg2);
+  border-bottom:1px solid var(--line); padding:8px 12px;
+}
+.hrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+h1{font-size:1.05rem; margin:0; flex:1; min-width:180px}
+h1 small{display:block; font-weight:400; color:var(--muted); font-size:.72rem}
+.ctrls{display:flex; gap:6px}
+.iconbtn{
+  background:var(--card); color:var(--text); border:1px solid var(--line);
+  border-radius:10px; padding:7px 10px; font-size:1rem; cursor:pointer; min-width:40px;
+}
+.iconbtn.off{opacity:.45}
+nav{display:flex; gap:6px; margin-top:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin}
+nav::-webkit-scrollbar{height:4px}
+nav::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px}
+.tab{
+  background:var(--card); color:var(--muted); border:1px solid var(--line);
+  border-radius:999px; padding:7px 14px; font-size:.85rem; cursor:pointer; white-space:nowrap;
+}
+.tab.active{background:var(--acc); color:#fff; border-color:var(--acc)}
+main{max-width:1000px; margin:0 auto; padding:14px 12px 90px}
+.screen{display:none; animation:fade .25s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:14px 16px; margin-bottom:14px;
+}
+.card h2{margin:0 0 8px; font-size:1.05rem}
+.card h3{margin:14px 0 6px; font-size:.95rem}
+.muted{color:var(--muted); font-size:.85rem}
+.src{font-size:.75rem; color:var(--muted)}
+.src a{color:var(--acc2)}
+.btn{
+  display:inline-block; background:var(--acc); color:#fff; border:none;
+  border-radius:12px; padding:11px 18px; font-size:.95rem; font-weight:600;
+  cursor:pointer; margin:4px 6px 4px 0;
+}
+.btn.sec{background:var(--card2); color:var(--text); border:1px solid var(--line)}
+.btn.ok{background:var(--ok)} .btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.4; cursor:default}
+.grid{display:grid; gap:12px}
+@media(min-width:700px){.grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:1fr 1fr 1fr}}
+/* HUD */
+#hud{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
+.chip{
+  background:var(--card2); border:1px solid var(--line); border-radius:10px;
+  padding:6px 10px; font-size:.82rem; display:flex; gap:6px; align-items:center;
+}
+.chip b{font-size:.9rem}
+.chip .lbl{color:var(--muted); font-size:.72rem}
+#apBar{display:flex; gap:5px; margin:6px 0 10px}
+.apdot{width:26px; height:10px; border-radius:6px; background:var(--line)}
+.apdot.on{background:var(--gold)}
+.actions{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.actbtn{
+  background:var(--card2); border:1px solid var(--line); border-radius:12px;
+  padding:12px 8px; cursor:pointer; color:var(--text); text-align:center; font-size:.82rem;
+}
+.actbtn .em{font-size:1.4rem; display:block; margin-bottom:4px}
+.actbtn:disabled{opacity:.4}
+/* offers */
+.offer{border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:var(--card2)}
+.offer h4{margin:0 0 4px; font-size:.95rem}
+.tag{display:inline-block; border-radius:8px; padding:2px 8px; font-size:.72rem; margin:2px 4px 2px 0; background:var(--bg); border:1px solid var(--line)}
+.tag.uop{border-color:var(--ok); color:var(--ok)}
+.tag.zl{border-color:var(--warn); color:var(--warn)}
+.tag.b2b{border-color:var(--acc2); color:var(--acc2)}
+.tag.dz{border-color:#c792ea; color:#c792ea}
+.tag.def{border-color:var(--gold); color:var(--gold)}
+.badge{display:inline-block; border-radius:8px; padding:2px 8px; font-size:.72rem; background:var(--acc); color:#fff; margin-left:6px}
+/* charts */
+.barchart{margin:8px 0}
+.brow{display:flex; align-items:center; gap:8px; margin:5px 0; font-size:.8rem}
+.brow .blab{flex:0 0 118px; color:var(--muted); text-align:right}
+.brow .btrack{flex:1; background:var(--bg); border-radius:6px; height:20px; position:relative; overflow:hidden}
+.brow .bfill{height:100%; background:var(--acc); border-radius:6px; min-width:2px; transition:width .6s}
+.brow .bval{flex:0 0 78px; font-weight:600; font-size:.8rem}
+table{width:100%; border-collapse:collapse; font-size:.82rem}
+th,td{border:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top}
+th{background:var(--card2)}
+.tblwrap{overflow-x:auto}
+/* quiz */
+.qopt{display:block; width:100%; text-align:left; background:var(--card2); border:1px solid var(--line); color:var(--text);
+  border-radius:10px; padding:10px 12px; margin:6px 0; cursor:pointer; font-size:.88rem}
+.qopt.correct{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 18%, var(--card2))}
+.qopt.wrong{border-color:var(--bad); background:color-mix(in srgb, var(--bad) 15%, var(--card2))}
+/* modal */
+#modal{position:fixed; inset:0; background:rgba(5,10,22,.72); display:none; z-index:100;
+  align-items:flex-end; justify-content:center; padding:0}
+@media(min-width:640px){#modal{align-items:center; padding:20px}}
+#modal.open{display:flex}
+#modalBox{background:var(--card); border:1px solid var(--line); border-radius:16px 16px 0 0;
+  width:100%; max-width:640px; max-height:88vh; overflow-y:auto; padding:18px}
+@media(min-width:640px){#modalBox{border-radius:16px}}
+/* toast */
+#toast{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:120;
+  background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:12px;
+  padding:10px 16px; font-size:.85rem; max-width:90vw; display:none; box-shadow:0 6px 24px rgba(0,0,0,.35)}
+footer{max-width:1000px; margin:0 auto; padding:10px 12px 30px; color:var(--muted); font-size:.78rem}
+footer a{color:var(--acc2)}
+sup{color:var(--gold)}
+.hl{color:var(--gold); font-weight:600}
+.big{font-size:1.6rem; font-weight:700}
+.statnum{font-size:1.35rem; font-weight:700; color:var(--acc2)}
+.profilebtn{display:block; width:100%; text-align:left; background:var(--card2); border:1px solid var(--line);
+  color:var(--text); border-radius:12px; padding:12px 14px; margin:8px 0; cursor:pointer}
+.profilebtn b{display:block; margin-bottom:2px}
+.profilebtn small{color:var(--muted)}
+.event{border-left:4px solid var(--gold); padding-left:10px}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <h1>🎮 Kariera Quest <small>Symulator polskiego rynku pracy · dane GUS &amp; Barometr Zawodów 2026</small></h1>
+    <div class="ctrls">
+      <button class="iconbtn" id="btnTheme" title="Tryb ciemny/jasny">🌙</button>
+      <button class="iconbtn" id="btnMusic" title="Muzyka w tle">🎵</button>
+      <button class="iconbtn" id="btnSfx" title="Efekty dźwiękowe">🔔</button>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button class="tab active" data-s="home">🏠 Start</button>
+    <button class="tab" data-s="game">🎲 Gra</button>
+    <button class="tab" data-s="offers">📋 Oferty</button>
+    <button class="tab" data-s="contracts">📄 Umowy</button>
+    <button class="tab" data-s="stats">📊 Statystyki</button>
+    <button class="tab" data-s="support">🏛️ Wsparcie</button>
+    <button class="tab" data-s="guides">📚 Poradnik</button>
+    <button class="tab" data-s="quiz">🧠 Quiz</button>
+    <button class="tab" data-s="author">👤 Autor</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ===================== HOME ===================== -->
+<section class="screen active" id="s-home">
+  <div class="card">
+    <h2>Witaj w Kariera Quest!</h2>
+    <p>Gra edukacyjna o polskim rynku pracy: szukaj ofert, wybieraj formy zatrudnienia, negocjuj stawkę i poznaj wsparcie ze strony państwa. Cała gra opiera się na oficjalnych danych z 2026 r. (GUS, Barometr Zawodów, przepisy Kodeksu pracy).</p>
+    <p class="muted">⏱️ Jedna rozgrywka to 12 miesięcy. Każdego miesiąca masz <span class="hl">4 punkty akcji</span>: szukaj ofert, aplikuj, ucz się, buduj portfolio, odwiedzaj urząd pracy i dbaj o energię.</p>
+    <button class="btn" onclick="showScreen('game'); if(!S.started) openProfile()">▶️ Nowa gra</button>
+    <button class="btn sec" onclick="showScreen('stats')">📊 Zobacz statystyki</button>
+    <button class="btn sec" onclick="showScreen('quiz')">🧠 Wyzwanie wiedzy</button>
+  </div>
+  <div class="grid c3">
+    <div class="card"><span class="statnum">5,8%</span><div class="muted">stopa bezrobocia rejestrowanego (X 2026, GUS)</div></div>
+    <div class="card"><span class="statnum">7 575 zł</span><div class="muted">mediana wynagrodzeń brutto (VI 2026, GUS)</div></div>
+    <div class="card"><span class="statnum">17</span><div class="muted">zawodów deficytowych, 0 nadwyżkowych (Barometr Zawodów 2026)</div></div>
+  </div>
+  <div class="card">
+    <h3>⚠️ Ważne zastrzeżenie</h3>
+    <p class="muted">Dane liczbowe pochodzą z oficjalnych źródeł (GUS, Ministerstwo Rodziny, pracy i polityki społecznej, podatki.gov.pl, Barometr Zawodów) wg stanu na 2026 r. — linki znajdziesz na dole każdej sekcji. Kalkulatory w grze są <b>szacunkowe</b>, a gra nie stanowi porady prawnej ani podatkowej. W sprawach urzędowych zawsze weryfikuj kwoty i zasady w swoim urzędzie pracy lub na gov.pl.</p>
+  </div>
+</section>
+
+<!-- ===================== GAME ===================== -->
+<section class="screen" id="s-game">
+  <div id="hud"></div>
+  <div class="card" id="gameMain">
+    <div id="gameIntro">
+      <h2>Wybierz swój scenariusz</h2>
+      <p class="muted">Każda postać startuje z innymi zasobami — jak na prawdziwym rynku pracy.</p>
+      <div id="profiles"></div>
+    </div>
+    <div id="gamePlay" style="display:none">
+      <div id="apBar"></div>
+      <h3 style="margin-top:0" id="monthTitle"></h3>
+      <div class="actions" id="actions"></div>
+      <div id="log" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== OFFERS ===================== -->
+<section class="screen" id="s-offers">
+  <div class="card">
+    <h2>📋 Porównywarka popularnych ofert</h2>
+    <p class="muted">Baza oparta na zawodach deficytowych Barometru Zawodów 2026 i strukturze wynagrodzeń GUS. Kwoty to orientacyjne widełki brutto/mies. — realne oferty różnią się regionem i branżą. Kliknij ofertę, aby porównać.</p>
+    <div>
+      <button class="tab active" data-f="all" onclick="filterOffers('all',this)">Wszystkie</button>
+      <button class="tab" data-f="UoP" onclick="filterOffers('UoP',this)">Umowa o pracę</button>
+      <button class="tab" data-f="Zlecenie" onclick="filterOffers('Zlecenie',this)">Zlecenie</button>
+      <button class="tab" data-f="B2B" onclick="filterOffers('B2B',this)">B2B</button>
+      <button class="tab" data-f="Dzieło" onclick="filterOffers('Dzieło',this)">Dzieło</button>
+    </div>
+    <div id="offerList" style="margin-top:12px"></div>
+    <p class="src">Źródła: <a href="https://barometrzawodow.pl" target="_blank" rel="noopener">Barometr Zawodów 2026</a> · <a href="https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/" target="_blank" rel="noopener">GUS — wynagrodzenia</a> · <a href="https://oferty.praca.gov.pl" target="_blank" rel="noopener">Centralna Baza Ofert Pracy</a></p>
+  </div>
+</section>
+
+<!-- ===================== CONTRACTS ===================== -->
+<section class="screen" id="s-contracts">
+  <div class="card">
+    <h2>📄 Umowa o pracę, zlecenie, dzieło czy B2B?</h2>
+    <div class="tblwrap">
+    <table>
+      <tr><th></th><th>Umowa o pracę</th><th>Zlecenie</th><th>Dzieło</th><th>B2B (JDG)</th></tr>
+      <tr><td><b>Regulacje</b></td><td>Kodeks pracy — pełna ochrona</td><td>Kodeks cywilny</td><td>Kodeks cywilny</td><td>Prawo gospodarcze</td></tr>
+      <tr><td><b>Urlop</b></td><td>Tak (20–26 dni)</td><td>Nie</td><td>Nie</td><td>Nie</td></tr>
+      <tr><td><b>Okres wypowiedzenia</b></td><td>2 tyg. – 3 mies.</td><td>1 dzień – 2 tyg. (zwyczaj)</td><td>Brak (zlecenie musi zostać wykonane)</td><td>Umowny</td></tr>
+      <tr><td><b>Chorobowe</b></td><td>Tak, płatne</td><td>Tak (przy stałym zleceniu)</td><td>Nie</td><td>Tylko dobrowolnie</td></tr>
+      <tr><td><b>Składki ZUS</b></td><td>Pełne, od pensji</td><td>Pełne; student do 26 lat — zwolniony</td><td>Zwykle brak składek</td><td>Ulga na start (6 mies.), potem Mały ZUS+ (24 mies.) lub preferencyjny</td></tr>
+      <tr><td><b>Staż pracy</b></td><td>Tak</td><td><span class="hl">Tak — od 2026 r. wliczany do stażu pracy</span></td><td>Nie</td><td>Nie (ale okres prowadzenia JDG liczy się do emerytury przez składki)</td></tr>
+      <tr><td><b>Minimum płacowe 2026</b></td><td>4 806 zł brutto/mies.</td><td>31,40 zł/h brutto</td><td>Brak minimum</td><td>Brak minimum</td></tr>
+      <tr><td><b>Ulga dla młodych (do 26 r.ż.)</b></td><td>Tak, do 85 528 zł/rok</td><td>Tak</td><td>Tak</td><td>Nie (przychody z JDG nie korzystają)</td></tr>
+    </table>
+    </div>
+    <p class="src">Stan prawny 2026. Źródła: <a href="https://www.gov.pl/web/rodzina/minimum-wage" target="_blank" rel="noopener">gov.pl — płaca minimalna</a> · <a href="http://podatki.gov.pl/ulgi-i-odliczenia/ulga-dla-mlodych-pit" target="_blank" rel="noopener">podatki.gov.pl — ulga dla młodych</a> · <a href="https://www.pip.gov.pl" target="_blank" rel="noopener">PIP</a>. Gra nie jest poradą prawną.</p>
+  </div>
+  <div class="card">
+    <h2>🧮 Kalkulator „na rękę” (szacunkowy, 2026)</h2>
+    <p class="muted">Uproszczone wyliczenie dla jednej osoby bez ulg (składki 13,71% + zaliczka PIT 12%, kwota wolna 30 000 zł/rok). Prawdziwe rozliczenia bywają bardziej złożone.</p>
+    <label class="muted">Kwota brutto (zł/mies.):</label>
+    <input type="number" id="grossIn" value="6000" min="0" step="100" style="width:140px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px" oninput="calcNet()" />
+    <div id="netOut" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3>🎯 Szybki test wiedzy: co wybrać?</h3>
+    <div id="contractQuiz"></div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="screen" id="s-stats">
+  <div class="card">
+    <h2>📊 Statystyki rynku pracy (dane GUS, 2026)</h2>
+    <h3>Stopa bezrobocia rejestrowanego w 2026 r. (%)</h3>
+    <div class="barchart" id="chartUnemp"></div>
+    <p class="muted">Według badania BAEL bezrobocie w II kw. 2026 wyniosło 3,2%. Różnica wynika z metodologii: rejestrowane liczą zarejestrowanych w urzędach, BAEL — osoby faktycznie aktywne w poszukiwaniu pracy.</p>
+  </div>
+  <div class="grid c2">
+    <div class="card">
+      <h3>👥 Kto jest bezrobotny (II kw. 2026)</h3>
+      <div class="barchart" id="chartDemo"></div>
+      <p class="muted">Łącznie ok. 574 tys. osób bezrobotnych wg BAEL; 308 tys. mężczyzn, 266 tys. kobiet. Wskaźnik aktywności zawodowej: 56,8%.</p>
+    </div>
+    <div class="card">
+      <h3>💰 Płace (czerwiec 2026, GUS)</h3>
+      <div class="barchart" id="chartWage"></div>
+      <p class="muted">Najniższa mediana branży: usługi związane z wyżywieniem — 4 806 zł. Najwyższe płace w dużych firmach (1000+ pracowników): średnio 10 743 zł. Luka płacowa: kobiety zarabiają średnio ok. 9% mniej niż mężczyźni.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🏭 Zawody deficytowe — Barometr Zawodów 2026</h3>
+    <p>W 168 analizowanych grupach zawodowych: <span class="hl">17 zawodów deficytowych, 151 zrównoważonych i 0 nadwyżkowych — piąty rok z rzędu!</span> Największe braki: kierowcy samochodów ciężarowych, lekarze, pielęgniarki, psycholodzy i terapeuci, spawacze, elektrycy, nauczyciele (zwłaszcza przedmiotów zawodowych). W IT: specjaliści cyberbezpieczeństwa, inżynierowie AI, analitycy danych, specjaliści chmury.</p>
+    <div class="barchart" id="chartBaro"></div>
+    <p class="src">Źródła: <a href="https://stat.gov.pl/obszary-tematyczne/rynek-pracy/bezrobocie-rejestrowane/stopa-bezrobocia-rejestrowanego-w-latach-1990-2026,4,1.html" target="_blank" rel="noopener">GUS — stopa bezrobocia</a> · <a href="https://barometrzawodow.pl" target="_blank" rel="noopener">Barometr Zawodów 2026</a> · <a href="https://stat.gov.pl" target="_blank" rel="noopener">GUS — wynagrodzenia</a></p>
+  </div>
+  <div class="card">
+    <h3>📌 Liczby, które warto znać</h3>
+    <ul>
+      <li><b>275,6 tys.</b> nowych ofert pracy w lipcu 2026 na 50 największych portalach (+2% r/r) — monitoring rekrutacji.</li>
+      <li><b>904 707</b> ofert — napływ do Centralnej Bazy Ofert Pracy (II pół. 2024 + I pół. 2025).</li>
+      <li><b>61,9 tys.</b> kontroli PIP w 2024 r.; po interwencji <b>3 200 osób</b> dostało umowę o pracę w miejsce cywilnoprawnej.</li>
+      <li><b>14,1 mln</b> pracujących w gospodarce + ok. <b>1,4 mln</b> osób pracujących wyłącznie na zleceniach (GUS, dane za 2024).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== SUPPORT ===================== -->
+<section class="screen" id="s-support">
+  <div class="card">
+    <h2>🏛️ Wsparcie państwa, instytucji i dofinansowania (2026)</h2>
+    <p class="muted">Kwoty oficjalne. Większość świadczeń realizuje powiatowy urząd pracy (PUP) — zacznij od <a href="https://urzadpracy.gov.pl" target="_blank" rel="noopener">urzadpracy.gov.pl</a>.</p>
+    <div class="grid c2" id="supportList"></div>
+    <p class="src">Źródła: <a href="https://www.gov.pl/web/rodzina" target="_blank" rel="noopener">Ministerstwo Rodziny, pracy i polityki społecznej</a> · <a href="https://zielonalinia.gov.pl" target="_blank" rel="noopener">Zielona Linia</a> · <a href="https://www.biznes.gov.pl" target="_blank" rel="noopener">biznes.gov.pl</a> · <a href="http://podatki.gov.pl" target="_blank" rel="noopener">podatki.gov.pl</a>. Kwoty zasiłków i dotacji waloryzowane — sprawdź aktualne stawki.</p>
+  </div>
+</section>
+
+<!-- ===================== GUIDES ===================== -->
+<section class="screen" id="s-guides">
+  <div class="card">
+    <h2>📚 Poradnik szukania pracy</h2>
+    <h3>1. Gdzie szukać</h3>
+    <ul>
+      <li><b>Centralna Baza Ofert Pracy</b> (oferty.praca.gov.pl) — darmowe, zweryfikowane oferty z urzędów pracy.</li>
+      <li><b>Portale rekrutacyjne</b> i strony karier firm; w lipcu 2026 na 50 największych portalach pojawiło się 275,6 tys. nowych ofert.</li>
+      <li><b>Networking</b>: według badań HR duża część ofert obsadzana jest przez polecenia — powiedz znajomym, że szukasz.</li>
+      <li><b>Rejestracja w PUP</b>: daje dostęp do staży, szkoleń, dotacji i zasiłku.</li>
+    </ul>
+    <h3>2. CV — zasady</h3>
+    <ul>
+      <li>1–2 strony, aktualne dane kontaktowe, jasna struktura.</li>
+      <li>Dostosuj CV do konkretnej oferty: słowa kluczowe z ogłoszenia pomijają filtry ATS.</li>
+      <li>Opisuj osiągnięcia liczbami („skróciłem czas realizacji o 20%”), nie tylko obowiązki.</li>
+      <li>Brak doświadczenia? Projekty, wolontariat, kursy i portfolio też się liczą.</li>
+    </ul>
+    <h3>3. List motywacyjny — sprawdź się w grze!</h3>
+    <ul>
+      <li>Konkretnie: dlaczego <b>ta firma</b>, dlaczego <b>ty</b> — odwołuj się do wymagań z ogłoszenia.</li>
+      <li>Unikaj szablonów „jestem dynamiczną i kreatywną osobą” — rekruterzy to widują setki razy.</li>
+      <li>3–4 akapity, maks. jedna strona, bez powtarzania CV słowo w słowo.</li>
+    </ul>
+    <h3>4. Portfolio</h3>
+    <ul>
+      <li>W IT, grafice, marketingu czy pisarstwie portfolio mówi więcej niż CV: GitHub, Behance, blog, case studies.</li>
+      <li>Dodaj opis: jaki był problem, co zrobiłeś, jaki był efekt.</li>
+    </ul>
+    <h3>5. Rozmowa i negocjacje</h3>
+    <ul>
+      <li>Przed rozmową sprawdź widełki: mediana w Polsce to ok. 7 575 zł brutto (VI 2026), ale w Twojej branży i regionie może być inaczej.</li>
+      <li>Nie podawaj wymaganej kwoty pierwszy, jeśli się dasz; pytaj o widełki stanowiska.</li>
+      <li>Negocjuj argumentami (doświadczenie, wyniki), nie „potrzebuję więcej”.</li>
+      <li>Po rozmowie wyślij krótkie podziękowanie — to buduje relację.</li>
+    </ul>
+    <h3>6. Czerwone flagi w ofertach 🚩</h3>
+    <ul>
+      <li>„Wpisowe”, „opłata za szkolenie”, „zakup produktów na start” — legalny pracodawca nie pobiera opłat od kandydata.</li>
+      <li>Brak nazwy firmy lub „obiecane złote góry” bez opisu obowiązków.</li>
+      <li>Umowa o dzieło dla pracy wygląda jak etat — może to być ukryty stosunek pracy (kontroluje to PIP).</li>
+      <li>Presja czasu i natychmiastowa decyzja bez rozmowy.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== QUIZ ===================== -->
+<section class="screen" id="s-quiz">
+  <div class="card">
+    <h2>🧠 Quiz: jak dobrze znasz polski rynek pracy?</h2>
+    <p class="muted">12 pytań opartych na danych z 2026 r. Po każdej odpowiedzi zobaczysz wyjaśnienie ze źródłem.</p>
+    <div id="quizBox"></div>
+    <div id="quizScore" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ===================== AUTHOR ===================== -->
+<section class="screen" id="s-author">
+  <div class="card" style="text-align:center; padding:30px 16px">
+    <div style="font-size:3rem">👤</div>
+    <h2>Autor</h2>
+    <p class="big">Damian Kita</p>
+    <p class="muted">Twórca gry, doradca zawodowy i pasjonat rynku pracy.</p>
+    <a class="btn" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">🔗 Wszystkie moje linki (Linktree)</a>
+    <p class="muted" style="margin-top:16px">Kariera Quest · wersja 1.0 · dane: GUS, Barometr Zawodów 2026, gov.pl</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>🎮 <b>Kariera Quest</b> — gra edukacyjna o polskim rynku pracy. Autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">Damian Kita</a>. Dane: <a href="https://stat.gov.pl" target="_blank" rel="noopener">GUS</a> · <a href="https://barometrzawodow.pl" target="_blank" rel="noopener">Barometr Zawodów</a> · <a href="https://www.gov.pl/web/rodzina" target="_blank" rel="noopener">MRPiPS</a>. Kwoty wg stanu na 2026 r.; gra nie zastępuje porady prawnej.</p>
+</footer>
+
+<!-- modal -->
+<div id="modal" onclick="if(event.target===this) closeModal()">
+  <div id="modalBox"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   KARIERA QUEST — dane i logika
+   ========================================================= */
+
+/* ---------- ustawienia: motyw, dźwięk ---------- */
+let prefs = { theme:'dark', music:true, sfx:true };
+try{ const p = JSON.parse(localStorage.getItem('kq_prefs')||'{}'); prefs = Object.assign(prefs, p); }catch(e){}
+function applyPrefs(){
+  document.body.classList.toggle('light', prefs.theme==='light');
+  document.getElementById('btnTheme').textContent = prefs.theme==='light' ? '☀️' : '🌙';
+  document.getElementById('btnMusic').classList.toggle('off', !prefs.music);
+  document.getElementById('btnSfx').classList.toggle('off', !prefs.sfx);
+  try{ localStorage.setItem('kq_prefs', JSON.stringify(prefs)); }catch(e){}
+}
+document.getElementById('btnTheme').onclick = ()=>{ prefs.theme = prefs.theme==='light'?'dark':'light'; applyPrefs(); sfx.click(); };
+document.getElementById('btnSfx').onclick = ()=>{ prefs.sfx = !prefs.sfx; applyPrefs(); if(prefs.sfx) sfx.click(); };
+
+/* ---------- AUDIO (Web Audio API, bez plików) ---------- */
+const AC = window.AudioContext || window.webkitAudioContext;
+let actx = null, musicOn = false, musicTimer = null;
+function getCtx(){ if(!actx) actx = new AC(); if(actx.state==='suspended') actx.resume(); return actx; }
+const sfx = {
+  click(){ if(!prefs.sfx) return; const c=getCtx(); const o=c.createOscillator(), g=c.createGain();
+    o.type='triangle'; o.frequency.value=520; g.gain.setValueAtTime(.08,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.12); o.connect(g).connect(c.destination);
+    o.start(); o.stop(c.currentTime+.12); },
+  ok(){ if(!prefs.sfx) return; const c=getCtx(); [523,659,784].forEach((f,i)=>{ const o=c.createOscillator(),g=c.createGain();
+    o.type='sine'; o.frequency.value=f; const t=c.currentTime+i*.09; g.gain.setValueAtTime(.1,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.25); o.connect(g).connect(c.destination); o.start(t); o.stop(t+.26); }); },
+  err(){ if(!prefs.sfx) return; const c=getCtx(); const o=c.createOscillator(),g=c.createGain();
+    o.type='sawtooth'; o.frequency.setValueAtTime(220,c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(110,c.currentTime+.3);
+    g.gain.setValueAtTime(.09,c.currentTime); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.3);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+.3); },
+  coin(){ if(!prefs.sfx) return; const c=getCtx(); [988,1319].forEach((f,i)=>{ const o=c.createOscillator(),g=c.createGain();
+    o.type='square'; o.frequency.value=f; const t=c.currentTime+i*.07; g.gain.setValueAtTime(.06,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.18); o.connect(g).connect(c.destination); o.start(t); o.stop(t+.2); }); },
+  win(){ if(!prefs.sfx) return; const c=getCtx(); [523,659,784,1047].forEach((f,i)=>{ const o=c.createOscillator(),g=c.createGain();
+    o.type='triangle'; o.frequency.value=f; const t=c.currentTime+i*.12; g.gain.setValueAtTime(.11,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.4); o.connect(g).connect(c.destination); o.start(t); o.stop(t+.42); }); }
+};
+/* muzyka w tle: łagodny pad Cmaj7–Am7–Fmaj7–G */
+const CHORDS = [[130.8,164.8,196,246.9],[110,130.8,164.8,196],[87.3,110,130.8,174.6],[98,123.5,146.8,196]];
+let chordIdx = 0;
+function musicStep(){
+  if(!musicOn || !actx) return;
+  const c = actx, t = c.currentTime;
+  CHORDS[chordIdx % CHORDS.length].forEach((f,i)=>{
+    const o=c.createOscillator(), g=c.createGain(), flt=c.createBiquadFilter();
+    flt.type='lowpass'; flt.frequency.value=900;
+    o.type='sine'; o.frequency.value=f; o.detune.value = (i%2? 4:-4);
+    const dur = 3.6;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(i===0? .045:.03, t+dur*.35);
+    g.gain.linearRampToValueAtTime(0, t+dur);
+    o.connect(flt).connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.05);
+  });
+  /* delikatna melodia */
+  const mel = CHORDS[chordIdx % CHORDS.length][Math.floor(Math.random()*4)]*4;
+  const o2=c.createOscillator(), g2=c.createGain();
+  o2.type='triangle'; o2.frequency.value=mel;
+  g2.gain.setValueAtTime(0,t+1.2); g2.gain.linearRampToValueAtTime(.028,t+1.5);
+  g2.gain.linearRampToValueAtTime(0,t+2.9);
+  o2.connect(c.destination); o2.start(t+1.2); o2.stop(t+3);
+  chordIdx++;
+}
+function setMusic(on){
+  musicOn = on;
+  if(on){ getCtx(); if(!musicTimer) musicTimer = setInterval(musicStep, 3600); }
+  else { if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+}
+document.getElementById('btnMusic').onclick = ()=>{ prefs.music = !prefs.music; applyPrefs(); setMusic(prefs.music); if(prefs.music) sfx.ok(); };
+document.addEventListener('click', function first(){ document.removeEventListener('click', first); if(prefs.music) setMusic(true); });
+applyPrefs();
+
+/* ---------- nawigacja ---------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.s===id));
+  window.scrollTo({top:0});
+  sfx.click();
+}
+document.querySelectorAll('.tab').forEach(t=> t.onclick = ()=> showScreen(t.dataset.s) );
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.innerHTML = msg; t.style.display='block';
+  clearTimeout(t._h); t._h = setTimeout(()=> t.style.display='none', 3200);
+}
+function modal(html){
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+/* =========================================================
+   BAZA OFERT PRACY (Barometr Zawodów 2026 + GUS)
+   ========================================================= */
+const OFFERS = [
+ {t:'Kierowca samochodu ciężarowego (C+E)', c:'UoP', min:6500, max:8800, w:1, p:0, def:1, s:'Transport i logistyka', d:'Zawód deficytowy nr 1 w Barometrze Zawodów 2026. Praca w trasie po całej Europie.'},
+ {t:'Pielęgniarka', c:'UoP', min:6800, max:9500, w:3, p:0, def:1, s:'Ochrona zdrowia', d:'Silny deficyt przez starzejące się społeczeństwo. Wymagane prawo wykonywania zawodu.'},
+ {t:'Spawacz', c:'UoP', min:6000, max:8500, w:2, p:1, def:1, s:'Produkcja', d:'Deficytowy zawód, wysokie zapotrzebowanie w przemyśle i budownictwie.'},
+ {t:'Elektryk / elektromonter', c:'UoP', min:5800, max:8200, w:2, p:0, def:1, s:'Budownictwo', d:'Deficytowy zawód; uprawnienia SEP otwierają wiele drzwi.'},
+ {t:'Specjalista cyberbezpieczeństwa (SOC)', c:'B2B', min:12000, max:20000, w:5, p:3, def:1, s:'IT', d:'Jeden z najgorętszych zawodów IT 2026. Certyfikaty i CTF-y robią różnicę.'},
+ {t:'Inżynier AI / Machine Learning', c:'B2B', min:15000, max:25000, w:5, p:4, def:1, s:'IT', d:'Najlepiej płatna grupa technologiczna 2026. Portfolio projektów ML niemal obowiązkowe.'},
+ {t:'Analityk danych', c:'UoP', min:8500, max:14000, w:4, p:2, def:1, s:'IT / analityka', d:'SQL + Python + wizualizacja. Często dostępna praca hybrydowa.'},
+ {t:'Nauczyciel przedmiotów zawodowych', c:'UoP', min:5200, max:7200, w:3, p:0, def:1, s:'Edukacja', d:'Krytyczny deficyt — klasę często prowadzą emerytowani fachowcy bez następców.'},
+ {t:'Psycholog / terapeuta', c:'UoP', min:5500, max:8200, w:4, p:1, def:1, s:'Zdrowie psychiczne', d:'Rośnie zapotrzebowanie na wsparcie psychiczne; deficyt zawodu.'},
+ {t:'Lekarz (rezydent)', c:'UoP', min:9000, max:14000, w:5, p:0, def:1, s:'Ochrona zdrowia', d:'Długa ścieżka kształcenia, ale gwarantowany popyt na lata.'},
+ {t:'Programista junior', c:'UoP', min:6000, max:9500, w:3, p:2, def:0, s:'IT', d:'Wejście do IT bywa trudne — portfolio i pierwsze projekty kluczowe.'},
+ {t:'Sprzedawca-kasjer', c:'UoP', min:4806, max:5600, w:0, p:0, def:0, s:'Handel', d:'Często start od płacy minimalnej (4 806 zł brutto w 2026 r.).'},
+ {t:'Pracownik magazynu', c:'Zlecenie', min:4806, max:6200, w:0, p:0, def:0, s:'Logistyka', d:'Szybkie wejście do pracy; uważaj, czy dostajesz etat czy zlecenie.'},
+ {t:'Opiekunka osoby starszej', c:'Zlecenie', min:4800, max:6800, w:1, p:0, def:0, s:'Opieka', d:'Rosnący popyt przez demografię; praca często na zleceniu.'},
+ {t:'Grafik / freelancer', c:'Dzieło', min:4000, max:9500, w:2, p:3, def:0, s:'Kreatywna', d:'Rozliczenia za dzieło lub B2B; elastyczność zamiast stabilności.'},
+ {t:'Barista / pracownik gastronomii', c:'UoP', min:4806, max:5600, w:0, p:0, def:0, s:'Gastronomia', d:'Gastronomia ma najniższą medianę płac w Polsce — 4 806 zł (GUS, VI 2026).'},
+ {t:'Specjalista obsługi klienta', c:'UoP', min:5300, max:7200, w:1, p:0, def:0, s:'Usługi', d:'Częsty pierwszy etat; dobre miejsce na naukę procesów firmowych.'},
+ {t:'Księgowa', c:'UoP', min:6500, max:9800, w:3, p:0, def:0, s:'Finanse', d:'Stabilny popyt; certyfikaty księgowe podnoszą stawkę.'}
+];
+
+function offerTags(o){
+  const cls = o.c==='UoP'?'uop': o.c==='Zlecenie'?'zl': o.c==='B2B'?'b2b':'dz';
+  return `<span class="tag ${cls}">${o.c}</span>` + (o.def? '<span class="tag def">⚠️ zawód deficytowy</span>':'') + `<span class="tag">${o.s}</span>`;
+}
+function renderOffers(filter){
+  const list = OFFERS.filter(o=> filter==='all' || o.c===filter);
+  document.getElementById('offerList').innerHTML = list.map((o,i)=>`
+    <div class="offer" onclick="offerDetail('${o.t.replace(/'/g,"\\'")}')">
+      <h4>${o.t}</h4>
+      <div>${offerTags(o)}</div>
+      <div class="muted">${o.min.toLocaleString('pl-PL')} – ${o.max.toLocaleString('pl-PL')} zł brutto/mies. · wym. wiedza ${o.w}/5, portfolio ${o.p}/5</div>
+    </div>`).join('') || '<p class="muted">Brak ofert w tej kategorii.</p>';
+}
+function filterOffers(f, btn){
+  document.querySelectorAll('#s-offers .tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderOffers(f); sfx.click();
+}
+function offerDetail(t){
+  const o = OFFERS.find(x=>x.t===t); sfx.click();
+  const med = Math.round((o.min+o.max)/2);
+  const vsMed = med > 7575 ? 'powyżej' : 'poniżej';
+  modal(`<h2>${o.t}</h2>${offerTags(o)}
+    <p>${o.d}</p>
+    <p><b>Widełki:</b> ${o.min.toLocaleString('pl-PL')}–${o.max.toLocaleString('pl-PL')} zł brutto/mies.<br>
+    <b>Mediana oferty:</b> ${med.toLocaleString('pl-PL')} zł (${vsMed} mediany krajowej: 7 575 zł)</p>
+    <p class="muted">${o.c==='UoP'?'✅ Kodeks pracy: urlop, chorobowe, okres wypowiedzenia, staż pracy.': o.c==='Zlecenie'?'⚠️ Brak urlopu; składki ZUS (student do 26 lat zwolniony); od 2026 r. zlecenie wlicza się do stażu pracy. Minimum 31,40 zł/h.': o.c==='B2B'?'⚠️ Własna działalność: elastyczność, ale sam odpowiadasz za ZUS i podatki. Ulga na start: 6 mies. bez składek społecznych.':'⚠️ Umowa o dzieło: brak składek i uprawnień pracowniczych; legalna tylko dla dzieła o indywidualnym charakterze.'}</p>
+    <button class="btn" onclick="closeModal()">Zamknij</button>`);
+}
+renderOffers('all');
+
+/* =========================================================
+   WSPARCIE PAŃSTWA
+   ========================================================= */
+const SUPPORT = [
+ {t:'💰 Dotacja z urzędu pracy na start firmy', d:'Do <b>55 398,78 zł</b> bezzwrotnie (od 1.09.2026: 6-krotność przeciętnego wynagrodzenia). Dla zarejestrowanych bezrobotnych; wymóg prowadzenia firmy min. 12 mies. Wniosek <b>przed</b> rejestracją działalności!', u:'https://www.biznes.gov.pl'},
+ {t:'♿ Dotacja PFRON', d:'Dla osób z orzeczeniem o niepełnosprawności: do ok. <b>138 497 zł</b> (15-krotność przeciętnego wynagrodzenia przy prowadzeniu firmy 24+ mies.).', u:'https://www.pfron.org.pl'},
+ {t:'🏦 „Pierwszy biznes — Wsparcie w starcie”', d:'Niskooprocentowana pożyczka do <b>184 663 zł</b> (oprocentowanie od 0,25% rocznie). Dla bezrobotnych, absolwentów, opiekunów osób z niepełnosprawnością.', u:'https://www.bgk.pl'},
+ {t:'🌾 Dotacje z Lokalnych Grup Działania', d:'Premie 50–150 tys. zł dla mieszkańców obszarów wiejskich na rozpoczęcie działalności (program LEADER).', u:'https://www.gov.pl/web/rolnictwo'},
+ {t:'🧑‍🎓 Zasiłek dla bezrobotnych', d:'Od 1.06.2026: od ok. <b>1 275 zł</b> do <b>2 141 zł</b>/mies. zależnie od stażu pracy. Okres pobierania: 6 mies. (staż do 5 lat), 12 mies. (5–20 lat), 18 mies. (20+ lat).', u:'https://zielonalinia.gov.pl'},
+ {t:'🧭 Stypendium stażowe', d:'Staż u pracodawcy przez PUP: stypendium <b>2 854,30 zł</b> brutto (160% zasiłku, od 1.06.2026) + ubezpieczenie zdrowotne.', u:'https://urzadpracy.gov.pl'},
+ {t:'➕ Dodatek aktywizacyjny', d:'Dla bezrobotnego podejmującego pracę zarobkową poniżej zasiłku: <b>892 zł</b> brutto (785 zł netto) miesięcznie do 24 miesięcy.', u:'https://zielonalinia.gov.pl'},
+ {t:'🧾 Ulga dla młodych (PIT-0)', d:'Do 26. roku życia: zero PIT od pracy, zleceń, staży i praktyk absolwenckich do <b>85 528 zł</b> przychodu rocznie.', u:'http://podatki.gov.pl/ulgi-i-odliczenia/ulga-dla-mlodych-pit'},
+ {t:'🚀 Ulga na start (ZUS)', d:'Nowa firma: przez pierwsze <b>6 miesięcy</b> płacisz tylko składkę zdrowotną. Potem Mały ZUS+ lub preferencyjne składki (24 mies.).', u:'https://www.biznes.gov.pl'},
+ {t:'📚 Darmowe kursy i szkolenia z PUP', d:'Urzędy pracy finansują kursy i certyfikaty dla zarejestrowanych bezrobotnych, m.in. prawo jazdy kat. C+E, kursy zawodowe i komputerowe.', u:'https://urzadpracy.gov.pl'},
+ {t:'🇪🇺 Erasmus dla Młodych Przedsiębiorców', d:'1–6 mies. praktyk u doświadczonego przedsiębiorcy za granicą z dotacją na utrzymanie.', u:'https://erasmusplus.org.pl'},
+ {t:'⚖️ Pomoc PIP i PUP przy nadużyciach', d:'PIP kontroluje umowy cywilnoprawne (w 2024 r. 3 200 osób dostało etat po interwencji). PUP pomaga zgłosić nieuczciwe oferty pracy.', u:'https://www.pip.gov.pl'}
+];
+document.getElementById('supportList').innerHTML = SUPPORT.map(s=>`
+  <div class="card" style="margin:0"><h3 style="margin-top:0">${s.t}</h3>
+  <p class="muted">${s.d}</p>
+  <a class="src" href="${s.u}" target="_blank" rel="noopener">🔗 Oficjalna strona →</a></div>`).join('');
+
+/* =========================================================
+   STATYSTYKI — wykresy
+   ========================================================= */
+function barChart(elId, rows, maxOverride){
+  const max = maxOverride || Math.max(...rows.map(r=>r[1]))*1.15;
+  document.getElementById(elId).innerHTML = rows.map(r=>`
+    <div class="brow"><div class="blab">${r[0]}</div>
+    <div class="btrack"><div class="bfill" style="width:${Math.min(100, r[1]/max*100)}%"></div></div>
+    <div class="bval">${r[2]!==undefined? r[2] : r[1]}</div></div>`).join('');
+}
+barChart('chartUnemp', [
+  ['Sty 2026',6.0,'6,0%'],['Lut 2026',6.1,'6,1%'],['Mar 2026',6.1,'6,1%'],['Kwi 2026',6.0,'6,0%'],
+  ['Maj 2026',5.9,'5,9%'],['Cze 2026',5.8,'5,8%'],['Lip 2026',5.8,'5,8%'],['Sie 2026',5.8,'5,8%'],
+  ['Wrz 2026',5.8,'5,8%'],['Paź 2026',5.8,'5,8%'],['BAEL II kw.',3.2,'3,2%']
+], 7);
+barChart('chartDemo', [
+  ['Wiek 15–24',11.0,'11,0%'],['Gimnazjalne lub mniej',9.0,'9,0%'],['Ogółem (BAEL)',3.2,'3,2%'],['Wykształcenie wyższe',1.8,'1,8%']
+], 12);
+barChart('chartWage', [
+  ['Średnia krajowa',9248,'9 248 zł'],['Mężczyźni (śr.)',9670,'9 670 zł'],['Kobiety (śr.)',8815,'8 815 zł'],
+  ['Mediana',7575,'7 575 zł'],['Płaca minimalna',4806,'4 806 zł'],['Mediana gastronomii',4806,'4 806 zł']
+], 11000);
+barChart('chartBaro', [
+  ['Zawody deficytowe',17,'17'],['Zrównoważone',151,'151'],['Nadwyżkowe',0,'0']
+], 160);
+
+/* =========================================================
+   KALKULATOR NETTO
+   ========================================================= */
+function calcNet(){
+  const g = Math.max(0, parseFloat(document.getElementById('grossIn').value)||0);
+  const soc = g*0.1371;
+  const baseZd = Math.min(g, 20043); /* składka zdrowotna liczona od wynagrodzenia */
+  const zd = baseZd*0.09;
+  const limitRocz = 300000, wplac = 5100/12;
+  const podst = Math.max(0, g - soc - 250);
+  const pod = Math.max(0, podst*0.12 - wplac);
+  const net = g - soc - zd - pod;
+  document.getElementById('netOut').innerHTML =
+    `<div class="brow"><div class="blab">Składki społeczne</div><div class="bval">−${soc.toFixed(0)} zł</div></div>
+     <div class="brow"><div class="blab">Składka zdrowotna</div><div class="bval">−${zd.toFixed(0)} zł</div></div>
+     <div class="brow"><div class="blab">Zaliczka PIT</div><div class="bval">−${pod.toFixed(0)} zł</div></div>
+     <div class="brow"><div class="blab"><b>Otrzymujesz</b></div><div class="bval"><b>${net.toFixed(0)} zł</b></div></div>
+     <p class="muted">To ${Math.round(net/g*100)}% kwoty brutto. Szacunek — Twoje realne rozliczenie może się różnić (P2, wspólne rozliczenie, ulgi).</p>`;
+}
+calcNet();
+
+/* =========================================================
+   TEST UMÓW
+   ========================================================= */
+const CONTRACT_QS = [
+ {q:'Praca wygląda jak etat (stały czas, miejsce, nadzór), ale firma proponuje umowę o dzieło. Co to jest?', a:['Możliwy ukryty stosunek pracy — PIP może przekwalifikować na etat','Legalna optymalizacja, nic się nie stanie','Umowa o dzieło zawsze jest bezpieczna'], c:0, e:'PIP w 2024 r. przeprowadziła 61,9 tys. kontroli; po interwencji 3 200 osób otrzymało umowę o pracę.'},
+ {q:'Jesteś studentem do 26 lat i dostajesz zlecenie. Płacisz składki ZUS?', a:['Tak, w pełnej wysokości','Nie — zlecenie studenta do 26 r.ż. jest zwolnione ze składek','Tylko zdrowotną'], c:1, e:'Studenci do 26 lat na zleceniu nie podlegają składkom ZUS — to najbardziej opłacalna forma dorabiania dla studenta.'},
+ {q:'Od 2026 r. umowa zlecenia jest...', a:['Wliczana do stażu pracy','Całkowicie zakazana','Opodatkowana stawką 50%'], c:0, e:'Nowelizacja z 2026 r.: okresy zlecenia wliczają się do stażu pracy, co wpływa np. na uprawnienia pracownicze.'},
+ {q:'Minimalna stawka godzinowa na zleceniu w 2026 r. to:', a:['28,10 zł','31,40 zł','35,00 zł'], c:1, e:'31,40 zł brutto/h (rozporządzenie RMi, obowiązuje od 1.01.2026).'},
+ {q:'Ulga dla młodych (zero PIT do 26 lat) obejmuje rocznie przychody do:', a:['30 000 zł','85 528 zł','120 000 zł'], c:1, e:'Limit 85 528 zł rocznie; obejmuje m.in. pracę, zlecenia, staże i praktyki absolwenckie (podatki.gov.pl).'},
+ {q:'Które uprawnienie masz TYLKO na umowie o pracę?', a:['Wynagrodzenie','Płatny urlop wypoczynkowy','Zdrowotne ubezpieczenie'], c:1, e:'Urlop (20–26 dni), okres wypowiedzenia i pełna ochrona KP to wyłącznie domena umowy o pracę.'}
+];
+let cqIdx = 0, cqScore = 0;
+function renderContractQuiz(){
+  const box = document.getElementById('contractQuiz');
+  if(cqIdx >= CONTRACT_QS.length){ box.innerHTML = `<p><b class="hl">Wynik: ${cqScore}/${CONTRACT_QS.length}!</b> ${cqScore>=5?'Znasz się na umowach!':'Przejrzyj tabelę powyżej i spróbuj ponownie.'} <button class="btn sec" onclick="cqIdx=0;cqScore=0;renderContractQuiz()">Jeszcze raz</button></p>`; return; }
+  const q = CONTRACT_QS[cqIdx];
+  box.innerHTML = `<p><b>${cqIdx+1}. ${q.q}</b></p>` + q.a.map((a,i)=>`<button class="qopt" onclick="answerCQ(${i},this)">${a}</button>`).join('') + `<p class="muted" id="cqExp"></p>`;
+}
+function answerCQ(i, btn){
+  const q = CONTRACT_QS[cqIdx];
+  document.querySelectorAll('#contractQuiz .qopt').forEach(b=>b.disabled=true);
+  if(i===q.c){ btn.classList.add('correct'); cqScore++; sfx.ok(); }
+  else { btn.classList.add('wrong'); sfx.err(); document.querySelectorAll('#contractQuiz .qopt')[q.c].classList.add('correct'); }
+  document.getElementById('cqExp').innerHTML = '💡 ' + q.e;
+  setTimeout(()=>{ cqIdx++; renderContractQuiz(); }, 2600);
+}
+renderContractQuiz();
+
+/* =========================================================
+   QUIZ GŁÓWNY
+   ========================================================= */
+const QUIZ = [
+ {q:'Ile wynosi stopa bezrobocia rejestrowanego w Polsce (X 2026, GUS)?', a:['3,2%','5,8%','11,0%'], c:1, e:'Rejestrowane: 5,8%. BAEL (II kw.): 3,2%. Różnica wynika z metodologii.'},
+ {q:'Ile wynosi płaca minimalna brutto w 2026 r.?', a:['4 666 zł','4 806 zł','5 150 zł'], c:1, e:'4 806 zł brutto/mies. (+140 zł vs 2025); stawka godzinowa 31,40 zł.'},
+ {q:'Ile zawodów deficytowych wskazał Barometr Zawodów 2026 (przy 168 badanych)?', a:['17','57','94'], c:0, e:'17 deficytowych, 0 nadwyżkowych — piąty rok z rzędu.'},
+ {q:'Który zawód NIE jest deficytowy wg Barometru Zawodów 2026?', a:['Kierowca C+E','Spawacz','Kasjer-sprzedawca'], c:2, e:'Kierowcy, spawacze, elektrycy, pielęgniarki i lekarze są deficytowe; handel jest zrównoważony.'},
+ {q:'Mediana wynagrodzeń w Polsce (VI 2026, GUS) to ok.:', a:['4 806 zł','7 575 zł','9 248 zł'], c:1, e:'Mediana 7 575 zł; średnia 9 248 zł. Połowa pracujących zarabia mniej niż mediana!'},
+ {q:'Dotacja z urzędu pracy na własną firmę to maksymalnie (2026):', a:['ok. 55,4 tys. zł','ok. 10 tys. zł','ok. 500 tys. zł'], c:0, e:'Do 55 398,78 zł (6-krotność przeciętnego wynagrodzenia) z wymogiem prowadzenia firmy min. 12 mies.'},
+ {q:'Po jakim stażu pracy zasiłek dla bezrobotnych przysługuje przez 18 miesięcy?', a:['Powyżej 20 lat','Powyżej 5 lat','Nigdy — maks. 12 mies.'], c:0, e:'20+ lat stażu: 18 mies.; 5–20 lat: 12 mies.; do 5 lat: 6 mies.'},
+ {q:'Do jakiej kwoty rocznego przychodu osoby do 26 lat nie płacą PIT od etatu?', a:['30 000 zł','85 528 zł','150 000 zł'], c:1, e:'Ulga dla młodych: 85 528 zł/rok (podatki.gov.pl).'},
+ {q:'Jak długo nowa firma może korzystać z „Ulgi na start” (ZUS)?', a:['6 miesięcy','24 miesiące','3 lata'], c:0, e:'6 mies. tylko składka zdrowotna; potem Mały ZUS+ lub preferencyjne składki przez 24 mies.'},
+ {q:'Stypendium stażowe z urzędu pracy (od 1.06.2026) wynosi:', a:['Minimalną krajową','160% zasiłku dla bezrobotnych (2 854,30 zł)','50% mediany płac'], c:1, e:'2 854,30 zł brutto/mies. + ubezpieczenie zdrowotne.'},
+ {q:'W II kw. 2026 stopa bezrobocia wśród osób 15–24 lata wg BAEL wyniosła:', a:['1,8%','5,8%','11,0%'], c:2, e:'Młodzież ma najwyższe bezrobocie (11,0%); osoby z wykształceniem wyższym — tylko 1,8%.'},
+ {q:'Ile nowych ofert pracy pojawiło się w lipcu 2026 na 50 największych portalach rekrutacyjnych?', a:['27 500','275 600','1 500 000'], c:1, e:'275,6 tys. (+2% r/r) — monitoring rekrutacji raportowany przez PARP.'}
+];
+let qIdx = 0, qScore = 0;
+function renderQuiz(){
+  const box = document.getElementById('quizBox');
+  if(qIdx >= QUIZ.length){
+    const pct = Math.round(qScore/QUIZ.length*100);
+    box.innerHTML = `<div class="card" style="background:var(--card2)"><p class="big">${qScore}/${QUIZ.length} (${pct}%)</p>
+      <p>${pct===100?'🏆 Perfekcyjnie! Jesteś ekspertem rynku pracy.': pct>=75?'🎉 Świetnie znasz rynek pracy.': pct>=50?'👍 Nieźle — jeszcze trochę i będziesz ekspertem.':'📚 Warto zaglądnąć do sekcji Statystyki i Poradnika.'}</p>
+      <button class="btn" onclick="qIdx=0;qScore=0;renderQuiz()">Zagraj ponownie</button></div>`;
+    document.getElementById('quizScore').textContent = '';
+    sfx.win(); return;
+  }
+  const q = QUIZ[qIdx];
+  box.innerHTML = `<p class="muted">Pytanie ${qIdx+1}/${QUIZ.length}</p><p><b>${q.q}</b></p>` +
+    q.a.map((a,i)=>`<button class="qopt" onclick="answerQuiz(${i},this)">${a}</button>`).join('') +
+    `<p class="muted" id="qExp"></p>`;
+}
+function answerQuiz(i, btn){
+  const q = QUIZ[qIdx];
+  document.querySelectorAll('#quizBox .qopt').forEach(b=>b.disabled=true);
+  if(i===q.c){ btn.classList.add('correct'); qScore++; sfx.ok(); }
+  else { btn.classList.add('wrong'); sfx.err(); document.querySelectorAll('#quizBox .qopt')[q.c].classList.add('correct'); }
+  document.getElementById('qExp').innerHTML = '💡 ' + q.e;
+  setTimeout(()=>{ qIdx++; renderQuiz(); }, 2600);
+}
+renderQuiz();
+
+/* =========================================================
+   GRA — stan i logika
+   ========================================================= */
+const PROFILES = [
+ {id:'abs', n:'🎓 Absolwent (22 lata)', d:'Wiedza 2, portfolio 0, oszczędności 3 000 zł. Wchodzisz na rynek — najtrudniejszy start (bezrobocie 15–24 lat: 11,0%), ale masz ulgę dla młodych!', w:2, p:0, k:2, cash:3000, exp:1500},
+ {id:'chg', n:'💼 Zmiana pracy (32 lata)', d:'Wiedza 3, portfolio 2, oszczędności 15 000 zł. Masz doświadczenie i kontakt — ale wyższe rachunki.', w:3, p:2, k:3, cash:15000, exp:2600},
+ {id:'ret', n:'🧑‍🦱 Powrót po przerwie (38 lat)', d:'Wiedza 2 (kompetencje trochę wygasły), portfolio 1, oszczędności 8 000 zł. Rynek zmienił się, odkąd ostatnio szukałeś pracy.', w:2, p:1, k:2, cash:8000, exp:2200},
+ {id:'sen', n:'🧑‍🦳 Ekspert 55+', d:'Wiedza 4, portfolio 2, oszczędności 20 000 zł, świetne kontakty. Rynek bywa uprzedzony do wieku — ale Twoje doświadczenie to skarb (profesje 55+ rosną w siłę).', w:4, p:2, k:4, cash:20000, exp:3000}
+];
+const MONTHS = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const EVENTS = [
+ {t:'📈 GUS opublikował dane: stopa bezrobocia spadła do 5,8%. Rynek sprzyja poszukującym.', e:()=>{}},
+ {t:'🏭 Fabryka w Twoim regionie zatrudnia spawaczy i elektryków. Zawody deficytowe płacą coraz lepiej.', e:()=>{}},
+ {t:'📰 Rekruterzy zgłaszają: kandydaci z dobrym portfolio odpowiadają 2× częściej.', e:s=>{ if(s.portfolio>=2){ s.knowledge=Math.min(5,s.knowledge+0); logAdd('✅ Twoje portfolio zwróciło uwagę rekrutera — rośnie Twoja rozpoznawalność.'); s.fame=(s.fame||0)+1; } }},
+ {t:'🚩 Otrzymałeś podejrzaną ofertę: „Zarabiaj 20 000 zł bez doświadczenia! Wpisowe 300 zł”.', e:s=>{ modal(`<h2>🚩 Podejrzana oferta!</h2><p><b>„Zarabiaj 20 000 zł bez doświadczenia! Wpisowe 300 zł za szkolenie.”</b></p><p class="muted">Legalny pracodawca nigdy nie pobiera opłat od kandydata. Co robisz?</p><button class="btn ok" onclick="closeModal();logAdd('✅ Odrzuciłeś oszustwo. Gratulacje — uważność to umiejętność!')">Ignoruję ofertę</button><button class="btn bad" onclick="closeModal();S.cash-=300;updateHUD();logAdd('💸 Zapłaciłeś 300 zł „wpisowego”. Pieniądze przepadły — to klasyczne oszustwo rekrutacyjne.')">Płacę wpisowe</button>`); }},
+ {t:'🎓 Urząd pracy ogłasza darmowe kursy dla zarejestrowanych bezrobotnych.', e:s=>{ if(s.registered){ logAdd('🎓 Dostałeś darmowe miejsce na kurs. +1 wiedza'); s.knowledge=Math.min(5,s.knowledge+1); updateHUD(); } else logAdd('ℹ️ Kursy PUP tylko dla zarejestrowanych — warto się zarejestrować.'); }},
+ {t:'⚖️ PIP skontrolowała lokalne firmy: 30 osób dostało etat zamiast śmieciówek.', e:()=>{}},
+ {t:'❄️ Sezonowe spowolnienie: mniej ofert w tym miesiącu.', e:()=>{ S.marketPenalty = 1; }},
+ {t:'🤝 Dawny kolega pyta, czy szukasz pracy — polecenie to najszybsza droga do zatrudnienia.', e:s=>{ if(s.contacts>=3){ logAdd('🤝 Kolega polecił Cię pracodawcy — otrzymujesz darmową ofertę!'); s.freeOffer = true; } else logAdd('🤝 Kolega wspomniał o ofercie, ale masz za mało kontaktów, by ją zdobyć.'); }}
+];
+let S = null;
+function logAdd(html){
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = 'card event'; d.style.padding='8px 12px'; d.style.marginBottom='6px';
+  d.innerHTML = html; el.prepend(d);
+}
+function openProfile(){
+  document.getElementById('gameIntro').style.display='block';
+  document.getElementById('gamePlay').style.display='none';
+  document.getElementById('profiles').innerHTML = PROFILES.map(p=>`
+    <button class="profilebtn" onclick="startGame('${p.id}')"><b>${p.n}</b><small>${p.d}</small></button>`).join('');
+}
+function startGame(id){
+  const p = PROFILES.find(x=>x.id===id);
+  S = { profile:p, month:1, ap:4, cash:p.cash, knowledge:p.w, portfolio:p.p, contacts:p.k,
+        energy:8, registered:false, zasil:false, offersFound:[], applied:{}, employed:false,
+        fame:0, marketPenalty:0, freeOffer:false, history:[] };
+  document.getElementById('gameIntro').style.display='none';
+  document.getElementById('gamePlay').style.display='block';
+  document.getElementById('log').innerHTML='';
+  updateHUD(); renderActions();
+  logAdd(`🎉 Startujesz scenariusz: <b>${p.n}</b>. Masz 12 miesięcy na znalezienie pracy. Powodzenia!`);
+  sfx.win();
+}
+function updateHUD(){
+  const p = S.profile;
+  document.getElementById('hud').innerHTML = `
+    <div class="chip"><span class="lbl">Miesiąc</span><b>${MONTHS[S.month-1]}</b></div>
+    <div class="chip"><span class="lbl">Kasa</span><b>${Math.round(S.cash).toLocaleString('pl-PL')} zł</b></div>
+    <div class="chip"><span class="lbl">Wiedza</span><b>${'★'.repeat(Math.round(S.knowledge))}${'☆'.repeat(5-Math.round(S.knowledge))}</b></div>
+    <div class="chip"><span class="lbl">Portfolio</span><b>${'★'.repeat(Math.round(S.portfolio))}${'☆'.repeat(5-Math.round(S.portfolio))}</b></div>
+    <div class="chip"><span class="lbl">Kontakty</span><b>${'★'.repeat(Math.round(S.contacts))}${'☆'.repeat(5-Math.round(S.contacts))}</b></div>
+    <div class="chip"><span class="lbl">Energia</span><b>${S.energy}/10</b></div>
+    ${S.registered? '<div class="chip">🏛️ zarejestrowany w PUP</div>':''}`;
+  const bar = document.getElementById('apBar');
+  bar.innerHTML = 'Punkty akcji: ' + Array.from({length:4},(_,i)=>`<div class="apdot ${i<S.ap?'on':''}"></div>`).join('');
+  document.getElementById('monthTitle').textContent = `${MONTHS[S.month-1]} 2026 — co robisz?`;
+}
+const ACTIONS = [
+ {id:'search', em:'🔍', n:'Szukaj ofert', d:'Odkryj oferty dopasowane do Twoich statystyk'},
+ {id:'apply', em:'📤', n:'Aplikuj', d:'Wyślij CV na odkrytą ofertę (mini-rekrutacja)'},
+ {id:'course', em:'📚', n:'Kurs', d:'Koszt 800 zł, +1 wiedza, −2 energia'},
+ {id:'portfolio', em:'💼', n:'Portfolio', d:'Zbuduj projekt, +1 portfolio, −1 energia'},
+ {id:'network', em:'🤝', n:'Networking', d:'Spotkanie branżowe: +1 kontakt, −1 energia'},
+ {id:'pup', em:'🏛️', n:'Urząd pracy', d:'Rejestracja, zasiłek, staż, dotacja'},
+ {id:'rest', em:'😴', n:'Odpoczynek', d:'+3 energia'},
+ {id:'month', em:'⏭️', n:'Zakończ miesiąc', d:'Rachunki i wydarzenia'}
+];
+function renderActions(){
+  if(!S) return;
+  document.getElementById('actions').innerHTML = ACTIONS.map(a=>{
+    let dis = S.ap<=0;
+    if(a.id==='apply' && S.offersFound.length===0 && !S.freeOffer) dis = true;
+    if(a.id==='course' && S.cash<800) dis = true;
+    if(a.id!=='month' && S.energy<=0 && a.id!=='rest') dis = true;
+    return `<button class="actbtn" ${dis?'disabled':''} onclick="doAction('${a.id}')"><span class="em">${a.em}</span>${a.n}<br><small class="muted">${a.d}</small></button>`;
+  }).join('');
+}
+function doAction(id){
+  sfx.click();
+  if(S.employed) return;
+  switch(id){
+    case 'search':{
+      S.ap--; S.energy=Math.max(0,S.energy-1);
+      const pool = OFFERS.filter(o=> o.w <= S.knowledge+1 && !S.offersFound.includes(o.t));
+      const n = Math.min(pool.length, 1 + (S.contacts>=3?1:0) - S.marketPenalty);
+      let found=[];
+      for(let i=0;i<Math.max(1,n) && pool.length;i++){
+        const o = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+        S.offersFound.push(o.t); found.push(o.t);
+      }
+      if(found.length) { logAdd(`🔍 Znalazłeś oferty: <b>${found.join('</b>, <b>')}</b>. Przejdź do zakładki 📤 Aplikuj.`); sfx.coin(); }
+      else logAdd('🔍 Tym razem nic ciekawego. Spróbuj podnieść wiedzę lub kontakty.');
+      break;}
+    case 'apply': openApply(); return;
+    case 'course':
+      S.ap--; S.cash-=800; S.knowledge=Math.min(5,S.knowledge+1); S.energy=Math.max(0,S.energy-2);
+      logAdd('📚 Ukończyłeś kurs (+1 wiedza). Certyfikaty realnie podnoszą szanse — urząd pracy często je finansuje!'); sfx.ok();
+      break;
+    case 'portfolio':
+      S.ap--; S.portfolio=Math.min(5,S.portfolio+1); S.energy=Math.max(0,S.energy-1);
+      logAdd('💼 Dodałeś projekt do portfolio (+1). Rekruterzy z branż kreatywnych i IT patrzą na nie w pierwszej kolejności.'); sfx.ok();
+      break;
+    case 'network':
+      S.ap--; S.contacts=Math.min(5,S.contacts+1); S.energy=Math.max(0,S.energy-1);
+      logAdd('🤝 Poznałeś nowe osoby z branży (+1 kontakt). Polecenia skracają drogę do pracy.'); sfx.ok();
+      break;
+    case 'pup': openPup(); return;
+    case 'rest':
+      S.ap--; S.energy=Math.min(10,S.energy+3);
+      logAdd('😴 Odpocząłeś (+3 energia). Zdrowie psychiczne podczas szukania pracy jest równie ważne jak CV.'); sfx.ok();
+      break;
+    case 'month': endMonth(); return;
+  }
+  updateHUD(); renderActions();
+}
+function openPup(){
+  modal(`<h2>🏛️ Powiatowy Urząd Pracy</h2>
+    ${S.registered? '<p>✅ Jesteś zarejestrowany. Otrzymujesz zasiłek dla bezrobotnych (ok. 1 275 zł/mies. — niższy próg, staż do 5 lat).</p>'
+      : `<p>Rejestracja daje: zasiłek dla bezrobotnych, dostęp do darmowych kursów, staży (stypendium 2 854,30 zł) i dotacji na firmę (do 55 398 zł).</p>
+         <button class="btn" onclick="closeModal();S.registered=true;S.zasil=true;logAdd('🏛️ Zarejestrowałeś się w PUP. Od przyszłego miesiąca otrzymujesz zasiłek (~1 275 zł). Dodatkowo odblokowane kursy i staże.');updateHUD();renderActions()">Zarejestruj się (1 punkt akcji)</button>`}
+    <p class="muted">💡 W realnym życiu rejestracja trwa kilka minut przez praca.gov.pl, a urząd zaproponuje formy pomocy dopasowane do Twojej sytuacji.</p>
+    <button class="btn sec" onclick="closeModal()">Wróć</button>`);
+  if(!S.registered){ S.ap--; }
+  updateHUD(); renderActions();
+}
+function openApply(){
+  const avail = S.offersFound.filter(t=>!S.applied[t]);
+  if(S.freeOffer && avail.length===0){}
+  if(avail.length===0 && !S.freeOffer){ toast('Najpierw wyszukaj oferty (🔍).'); return; }
+  const list = S.freeOffer? OFFERS.filter(o=>o.w<=S.knowledge+1) : OFFERS.filter(o=>avail.includes(o.t));
+  modal(`<h2>📤 Aplikuj na ofertę</h2>
+    ${S.freeOffer? '<p class="event">🤝 To oferta z polecenia — Twoje szanse są wyższe!</p>':''}
+    ${list.map(o=>`<div class="offer"><h4>${o.t}</h4><div>${offerTags(o)}</div>
+      <div class="muted">${o.min.toLocaleString('pl-PL')}–${o.max.toLocaleString('pl-PL')} zł · wiedza ${o.w}/5, portfolio ${o.p}/5</div>
+      <button class="btn" style="margin-top:6px" onclick="startInterview('${o.t.replace(/'/g,"\\'")}')">Aplikuj (1 pkt akcji)</button></div>`).join('')}
+    <button class="btn sec" onclick="closeModal()">Wróć</button>`);
+}
+/* ---------- mini-rekrutacje ---------- */
+const INTERVIEWS = [
+ {type:'quiz', q:'Rekruter pyta: „Jakie minimalne wynagrodzenie obowiązuje w 2026 r.?” (kandydat, który zna rynek, robi wrażenie)', a:['„Coś koło 4 tysięcy”','4 806 zł brutto — śledzę dane GUS','Nie wiem, płacicie ile uznacie'], c:1, e:'4 806 zł brutto — znajomość realiów rynku to sygnał profesjonalizmu.'},
+ {type:'cover', q:'Wybierz najlepsze otwarcie listu motywacyjnego:', a:['„Jestem dynamiczną i kreatywną osobą z pasją do wyzwań.”','„W ogłoszeniu widziałem, że szukacie elektryka z uprawnieniami SEP — mam je od 3 lat i prowadziłem instalacje w budynkach przemysłowych.”','„Zawsze marzyłem, żeby pracować właśnie w Państwa firmie.”'], c:1, e:'Konkret nawiązujący do wymagań ogłoszenia wygrywa z ogólnikami w 100% przypadków.'},
+ {type:'nego', q:'Mediana płac w Twojej branży to ok. 7 500 zł. Firma proponuje 6 500 zł. Co robisz?', a:['Od razu akceptuję — lepiej mieć coś niż nic','Pytam o widełki i proponuję 7 500 zł, uzasadniając doświadczeniem i wynikami','Żądam 12 000 zł i grożę odejściem'], c:1, e:'Uzasadniona negocjacja w oparciu o dane rynkowe (GUS) to standard. Pierwsza i trzecia odpowiedź kosztują Cię — odpowiednio — akceptację niższej pensji albo ofertę.'},
+ {type:'redflag', q:'W ogłoszeniu: „Umowa o dzieło, praca od pon-pt 8–16 pod nadzorem kierownika”. Co robisz?', a:['Podpisuję — dzieło to przecież ok','Pytam o umowę o pracę — praca stała pod nadzorem to stosunek pracy','Proszę o dzieło, ale z kwotą x2'], c:1, e:'Stała praca pod nadzorem, w wyznaczonym czasie i miejscu to cechy stosunku pracy — PIP takie praktyki kwestionuje.'},
+ {type:'quiz', q:'Pytanie o B2B: „Jakie masz korzyści i ryzyka samozatrudnienia?”', a:['Tylko wyższa kwota na fakturze, zero minusów','Elastyczność i niższe składki przez Ulga na start, ale sam odpowiadasz za ZUS, podatki, chorobowe i urlop','B2B zwalnia z podatków'], c:1, e:'Ulga na start (6 mies. bez składek społecznych) pomaga na start, ale B2B przenosi ryzyko na Ciebie.'},
+ {type:'cover', q:'Rekruter pyta o przerwę w zatrudnieniu. Najlepsza odpowiedź:', a:['„Miałem problemy zdrowotne, ale to już minęło”','„Wykorzystałem ten czas na kurs z analityki danych i dwa projekty do portfolio — teraz chcę to wykorzystać zawodowo”','„Dłużej szukałem pracy, taki rynek”'], c:1, e:'Przedstaw przerwę jako czas rozwoju — konkretne kursy i projekty zmieniają narrację.'}
+];
+function startInterview(title){
+  const o = OFFERS.find(x=>x.t===title);
+  if(S.ap<=0){ toast('Brak punktów akcji!'); return; }
+  S.ap--; if(S.freeOffer){ S.freeOffer=false; } else { const i=S.offersFound.indexOf(title); if(i>-1) S.offersFound.splice(i,1); }
+  closeModal(); updateHUD(); renderActions();
+  const mini = INTERVIEWS[Math.floor(Math.random()*INTERVIEWS.length)];
+  window._pendingOffer = o;
+  window._pendingMini = mini;
+  modal(`<h2>🎯 Rekrutacja: ${o.t}</h2>
+    <p class="muted">Etap 1/2 — mini-wyzwanie</p>
+    <p><b>${mini.q}</b></p>
+    ${mini.a.map((a,i)=>`<button class="qopt" onclick="interviewAnswer(${i},${mini.c})">${a}</button>`).join('')}
+    <p class="muted" id="ivExp"></p>`);
+}
+function interviewAnswer(i, correct){
+  document.querySelectorAll('#modalBox .qopt').forEach(b=>b.disabled=true);
+  const good = i===correct;
+  document.querySelectorAll('#modalBox .qopt')[correct].classList.add('correct');
+  if(!good) document.querySelectorAll('#modalBox .qopt')[i].classList.add('wrong');
+  const q = window._pendingMini;
+  document.getElementById('ivExp').innerHTML = (good?'✅ ':'❌ ') + q.e;
+  good? sfx.ok() : sfx.err();
+  setTimeout(()=> showOfferResult(good), 2800);
+}
+function showOfferResult(miniWin){
+  const o = window._pendingOffer;
+  let chance = 0.35 + S.knowledge*0.07 + S.portfolio*0.06 + S.contacts*0.05 - (o.w-S.knowledge)*0.08;
+  if(miniWin) chance += 0.18;
+  if(o.c==='B2B' && S.knowledge<3) chance -= 0.15;
+  chance = Math.max(0.05, Math.min(0.95, chance));
+  const success = Math.random() < chance;
+  if(success){
+    const sal = Math.round(o.min + (o.max-o.min)*(0.3 + 0.09*S.knowledge + 0.05*S.portfolio));
+    S.employed = true; S.finalSalary = sal; S.finalOffer = o;
+    sfx.win();
+    endGame(sal, o, miniWin);
+  } else {
+    sfx.err();
+    modal(`<h2>😔 Tym razem się nie udało</h2>
+      <p>„Dziękujemy za zainteresowanie. Wybraliśmy kandydata z większym doświadczeniem.”</p>
+      <p class="muted">💡 Ghosting i odrzucenia to norma na rynku pracy — średnio kilkanaście aplikacji na jedną ofertę. Każda rozmowa to trening: podnieś wiedzę (📚), portfolio (💼) lub kontakty (🤝) i próbuj dalej!</p>
+      <button class="btn" onclick="closeModal();renderActions()">Kontynuuj</button>`);
+  }
+}
+/* ---------- koniec miesiąca ---------- */
+function endMonth(){
+  if(S.ap>0 && !confirm('Zostały Ci niewykorzystane punkty akcji. Zakończyć miesiąc?')) return;
+  S.ap=4; S.marketPenalty=0;
+  S.cash -= S.profile.exp;
+  if(S.zasil) S.cash += 1275;
+  S.energy = Math.min(10, S.energy+2);
+  const ev = EVENTS[Math.floor(Math.random()*EVENTS.length)];
+  S.month++;
+  updateHUD();
+  if(S.cash < 0){
+    modal(`<h2>💸 Brak środków!</h2><p>Oszczędności się skończyły. W realnym świecie to moment, gdy warto <b>rejestrować się w PUP</b> (zasiłek), rozważyć każdą ofertę na start lub poprosić bliskich o wsparcie.</p>
+      <p class="muted">💡 W grze: bierzesz pożyczkę 2 000 zł od rodziny (bez odsetek, ale z poczuciem winy 😉).</p>
+      <button class="btn" onclick="closeModal();S.cash=2000;updateHUD();renderActions()">Przyjmuję pomoc</button>`);
+    S.cash = 2000;
+  }
+  ev.e(S);
+  if(ev.t) logAdd('<div class="event">'+ev.t+'</div>');
+  if(S.month > 12){ endGame(0, null, false, true); return; }
+  renderActions();
+}
+function endGame(sal, o, miniWin, timeout){
+  const med = 7575;
+  let score = 0, grade = '', msg = '';
+  if(o){
+    score = 40 + Math.min(30, Math.round(sal/med*20)) + S.knowledge*2 + S.portfolio*2 + (12-S.month)*2;
+    grade = score>=75?'🏆 Mistrz rynku pracy': score>=55?'🥈 Solidny profesjonalista':'🥉 Sprawny start';
+    msg = `<p>Praca: <b>${o.t}</b> (${o.c})<br>Wynagrodzenie: <b>${sal.toLocaleString('pl-PL')} zł brutto</b>
+      ${sal>=med?'— powyżej mediany krajowej (7 575 zł)! 🎉':'— poniżej mediany (7 575 zł), ale to start, nie meta.'}</p>
+      <p class="muted">Pamiętaj: na ${o.c==='UoP'?'umowie o pracę masz urlop, chorobowe i okres wypowiedzenia': o.c==='Zlecenie'?'zleceniu od 2026 r. budujesz staż pracy, ale nie masz urlopu':'B2B sam odpowiadasz za ZUS i podatki — policz to dokładnie'}.</p>`;
+  } else {
+    score = 10 + S.knowledge*3 + S.portfolio*3;
+    grade = timeout? '⌛ Czas minął — rynek wygrał tę rundę' : '💪 Porażka jest częścią gry';
+    msg = `<p>Nie udało się znaleźć zatrudnienia w 12 miesięcy. Twoje statystyki: wiedza ${S.knowledge}/5, portfolio ${S.portfolio}/5, kontakty ${S.contacts}/5.</p>
+      <p class="muted">💡 W realnym świecie warto: zarejestrować się w PUP (zasiłek + kursy + staż), rozważyć pracę tymczasową, branżę deficytową (Barometr Zawodów: 17 zawodów, 0 nadwyżkowych!) albo wsparcie doradcy zawodowego.</p>`;
+  }
+  modal(`<h2>${timeout?'Koniec 12 miesięcy':'🎉 Gratulacje — zatrudniony!'}</h2>
+    ${msg}
+    <p class="big">${score} pkt</p><p class="hl">${grade}</p>
+    <button class="btn" onclick="closeModal();openProfile()">🔁 Nowa gra</button>
+    <button class="btn sec" onclick="closeModal()">Wróć do gry</button>`);
+  renderActions();
+}
+
+/* init */
+openProfile();
+</script>
+</body>
+</html>
